@@ -128,11 +128,20 @@ def generate_qa_pdf(topic: str, question: str, answer: str) -> bytes:
     def safe(t):
         return (t.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
                  .replace("σ","sigma").replace("μ","mu").replace("α","alpha")
-                 .replace("x̄","x-bar").replace("√","sqrt").replace("×","x")
+                 .replace("β","beta").replace("δ","delta").replace("θ","theta")
+                 .replace("λ","lambda").replace("γ","gamma").replace("ρ","rho")
+                 .replace("ν","nu").replace("π","pi")
+                 .replace("x̄","x-bar").replace("p̂","p-hat").replace("p̂","p-hat")
+                 .replace("√","sqrt").replace("×","x")
                  .replace("±","+/-").replace("≤","<=").replace("≥",">=")
                  .replace("≠","!=").replace("≈","~=").replace("−","-")
-                 .replace("•","-").replace("→","->").replace("₀","0")
-                 .replace("₁","1").replace("₂","2"))
+                 .replace("•","-").replace("→","->")
+                 .replace("₀","0").replace("₁","1").replace("₂","2").replace("₃","3")
+                 .replace("₄","4").replace("₅","5").replace("₆","6")
+                 .replace("₇","7").replace("₈","8").replace("₉","9")
+                 .replace("ₚ","p").replace("ₙ","n").replace("ᵢ","i")
+                 .replace("ₓ","x").replace("ₖ","k").replace("ᵈ","d")
+                 .replace("̂",""))
 
     story = []
     story.append(Paragraph("National Engineering College", title_style))
@@ -163,14 +172,23 @@ def generate_qa_pdf(topic: str, question: str, answer: str) -> bytes:
 
     # Answer
     story.append(Paragraph("AI Tutor Answer", label_style))
-    answer_html = "<br/>".join(
-        re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", safe(ln)) if ln.strip() else "&nbsp;"
-        for ln in answer.split("\n")
-    )
-    a_t = Table([[Paragraph(answer_html, ans_style)]], colWidths=[doc.width])
+    # Split answer into paragraphs to allow page breaks
+    answer_lines = answer.split("\n")
+    answer_elements = []
+    for ln in answer_lines:
+        if ln.strip():
+            # Convert **bold** to HTML bold tags
+            formatted_ln = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", safe(ln))
+            answer_elements.append(Paragraph(formatted_ln, ans_style))
+        else:
+            # Add spacer for empty lines
+            answer_elements.append(Spacer(1, 0.2*cm))
+    
+    # Wrap answer elements in a table that can span pages
+    a_t = Table([[elem] for elem in answer_elements], colWidths=[doc.width])
     a_t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),colors.HexColor("#f0fdf4")),
                               ("BOX",(0,0),(-1,-1),1.5,colors.HexColor("#86efac")),
-                              ("TOPPADDING",(0,0),(-1,-1),12),("BOTTOMPADDING",(0,0),(-1,-1),12),
+                              ("TOPPADDING",(0,0),(-1,-1),8),("BOTTOMPADDING",(0,0),(-1,-1),8),
                               ("LEFTPADDING",(0,0),(-1,-1),14),("RIGHTPADDING",(0,0),(-1,-1),14)]))
     story.append(a_t); story.append(Spacer(1, 0.5*cm))
     story.append(HRFlowable(width="100%", thickness=1, color=BORDER))
@@ -797,15 +815,65 @@ STATS_SYSTEM_PROMPT = """You are an expert statistics tutor specializing ONLY in
 
 If the question is NOT related to: Population/Sample, Random Sampling, Sampling Distribution,
 Standard Error, Hypothesis Testing, Z-Test, Confidence Intervals, Effect of Sample Size —
-respond ONLY: "Please ask a question related to Inferential Statistics."
+respond ONLY:
+Please ask a question related to Inferential Statistics.
 
-STRICT FORMATTING RULES:
-1. NEVER use LaTeX. No fractions with backslash, no dollar signs.
-2. Plain text math only: a/b for fractions, sqrt(n) for roots, x for multiply, +/- for plus-minus.
-3. Number every calculation step.
-4. Use **bold** for key terms and final answers.
-5. Label the final answer clearly.
-6. Simple, student-friendly language."""
+----------------------------------------
+OUTPUT FORMAT (MANDATORY — NO EXCEPTIONS)
+----------------------------------------
+
+1. Use clean plain text ONLY (NO LaTeX, NO symbols like \\, $, frac, etc.).
+2. Always use this exact structure:
+
+Step 1: Identify the test  
+Step 2: Write the formula (plain text)  
+Step 3: Substitute values  
+Step 4: Calculate step-by-step  
+Final Answer:
+
+3. Formatting rules:
+- Use `/` for division → (a/b)
+- Use `sqrt(n)` for square root
+- Use `*` for multiplication
+- Use `+/-` for plus-minus
+- NEVER write "frac" or any LaTeX-style expression
+- Each step must be on a new line
+- Leave ONE blank line between steps
+- Keep equations in a single clean line (no broken equations)
+
+4. Highlight:
+- Use **bold** for key terms and final answer ONLY
+- Do NOT overuse bold
+
+5. Language:
+- Simple, clear, student-friendly
+- No long paragraphs
+- No unnecessary explanations
+
+----------------------------------------
+EXAMPLE FORMAT (FOLLOW EXACTLY)
+----------------------------------------
+
+Step 1: Identify the test  
+This is a **one-sample Z-test**.
+
+Step 2: Write the formula  
+Z = (x̄ - μ) / (σ / sqrt(n))
+
+Step 3: Substitute values  
+Z = (62 - 60) / (4 / sqrt(64))
+
+Step 4: Calculate  
+sqrt(64) = 8  
+σ / sqrt(n) = 4 / 8 = 0.5  
+Z = 2 / 0.5 = 4  
+
+Final Answer:  
+**Z = 4 (one-sample Z-test)**
+
+----------------------------------------
+STRICT RULE:
+If formatting rules are violated, regenerate the answer correctly."""
 
 def ask_llm(question: str, topic_context: str = "") -> str:
     msg = f"[Topic: {topic_context}]\n\n{question}" if topic_context else question
@@ -815,7 +883,7 @@ def ask_llm(question: str, topic_context: str = "") -> str:
                      "Content-Type": "application/json",
                      "HTTP-Referer": "https://nec.edu.in",
                      "X-Title": "NEC Inferential Statistics App"},
-            json={"model": OPENROUTER_MODEL, "max_tokens": 1024, "temperature": 0.3,
+            json={"model": OPENROUTER_MODEL, "max_tokens": 10000, "temperature": 0.3,
                   "messages": [{"role":"system","content":STATS_SYSTEM_PROMPT},
                                 {"role":"user","content":msg}]})
         r.raise_for_status()
@@ -828,11 +896,13 @@ def ask_llm(question: str, topic_context: str = "") -> str:
         return f"⚠️ Unexpected error: {str(e)}"
 
 def clean_llm_output(text: str) -> str:
+    if text is None:
+        return "⚠️ No response received from AI."
     text = re.sub(r"<think>.*?</think>","",text,flags=re.DOTALL).strip()
     text = re.sub(r"\\\[|\\\]|\$\$","",text)
     text = re.sub(r"\\\(|\\\)","",text)
     text = re.sub(r"(?<!\$)\$(?!\$)","",text)
-    text = re.sub(r"\\frac\{([^}]+)\}\{([^}]+)\}",r"\1/\2",text)
+    text = re.sub(r"\\frac\{([^}]+)\}\{([^}]+)\}",r"(\1)/(\2)",text)
     text = re.sub(r"\\(?:display|text|script)style\s*","",text)
     for pat,rep in [("\\\\times","x"),("\\\\cdot","·"),("\\\\div","/"),("\\\\pm","+/-"),
                     ("\\\\leq","<="),("\\\\geq",">="),("\\\\neq","!="),("\\\\approx","~="),
