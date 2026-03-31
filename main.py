@@ -196,6 +196,21 @@ def generate_qa_pdf(topic: str, question: str, answer: str) -> bytes:
     story.append(Paragraph(
         f"Generated on {datetime.now().strftime('%d %B %Y at %I:%M %p')} | "
         "National Engineering College | AI&amp;DS Department", meta_style))
+    story.append(Spacer(1, 0.2*cm))
+
+    # Developer credits box
+    dev_style = ParagraphStyle("Dev", parent=base["Normal"],
+                               textColor=colors.white, fontSize=9,
+                               alignment=TA_CENTER, fontName="Helvetica-Bold")
+    dev_data = [[Paragraph("Developed by: S. HARINI (24243060), S. SWETHA (24243048), M. GOWRI (24243004) | 2nd Year AI&amp;DS", dev_style)]]
+    dev_table = Table(dev_data, colWidths=[doc.width])
+    dev_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), INDIGO),
+                                    ("TOPPADDING", (0, 0), (-1, -1), 10),
+                                    ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+                                    ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                                    ("ROUNDEDCORNERS", (0, 0), (-1, -1), 8)]))
+    story.append(dev_table)
+
     doc.build(story)
     buf.seek(0)
     return buf.read()
@@ -376,6 +391,21 @@ def generate_calculation_pdf(topic: str, inputs: dict, steps: list, results: dic
     story.append(Paragraph(
         f"Generated on {datetime.now().strftime('%d %B %Y at %I:%M %p')} | "
         "National Engineering College | AI&amp;DS Department", meta_style))
+    story.append(Spacer(1, 0.2*cm))
+
+    # Developer credits box
+    dev_style = ParagraphStyle("Dev", parent=base["Normal"],
+                               textColor=colors.white, fontSize=9,
+                               alignment=TA_CENTER, fontName="Helvetica-Bold")
+    dev_data = [[Paragraph("Developed by: S. HARINI (24243060), S. SWETHA (24243048), M. GOWRI (24243004) | 2nd Year AI&amp;DS", dev_style)]]
+    dev_table = Table(dev_data, colWidths=[doc.width])
+    dev_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), INDIGO),
+                                    ("TOPPADDING", (0, 0), (-1, -1), 10),
+                                    ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+                                    ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                                    ("ROUNDEDCORNERS", (0, 0), (-1, -1), 8)]))
+    story.append(dev_table)
+
     doc.build(story)
     buf.seek(0)
     return buf.read()
